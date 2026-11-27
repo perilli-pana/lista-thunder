@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lista Thunder · 3 años</title>
+<meta name="theme-color" content="#130d0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lista Thunder">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23130d0a'/%3E%3Cpath d='M19 4 7 18h7l-2 10 13-15h-7.5z' fill='%23ff7a1f'/%3E%3C/svg%3E">
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<style>
+/* Layout: una sola columna tipo planilla de puerta; arriba fijo el conteo + buscador, abajo la lista de nombres con un botón grande por persona. Tema oscuro a propósito (se usa de noche en la puerta). */
+:root {
+  --bg: #130d0a;
+  --surface: #1f1611;
+  --surface-2: #2a1e17;
+  --line: #3a2a20;
+  --fg: #f7ede4;
+  --muted: #b39a89;
+  --accent: #ff7a1f;
+  --accent-ink: #1a0d04;
+  --ok: #c8f24c;
+  --ok-ink: #142000;
+  --warn: #ffcf5a;
+  --danger: #ff6b5a;
+  --f-display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { background: var(--bg); color: var(--fg); }
+body { font-family: var(--f-body); font-size: 18px; line-height: 1.3; -webkit-tap-highlight-color: transparent; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.wrap { max-width: 760px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+header.top .wrap { padding-block: 14px 12px; display: grid; gap: 12px; }
+.brand { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.brand h1 { margin: 0; font-family: var(--f-display); font-stretch: 70%; font-weight: 900; font-size: 26px; letter-spacing: .02em; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+.brand h1 svg { width: 18px; height: 26px; fill: var(--accent); flex: none; }
+.brand .sub { color: var(--muted); font-size: 14px; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+
+.count { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-items: end; }
+.count .num { font-family: var(--f-display); font-stretch: 75%; font-weight: 900; font-size: 54px; line-height: .9; font-variant-numeric: tabular-nums; color: var(--ok); }
+.count .num small { font-size: 26px; color: var(--muted); font-weight: 700; }
+.count .lbl { font-size: 15px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding-bottom: 4px; }
+.count .lbl b { color: var(--fg); font-weight: 800; }
+.bar { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--ok); transition: width .4s ease; }
+
+.search { position: relative; }
+.search input { width: 100%; height: 64px; border-radius: 14px; border: 2px solid var(--line); background: var(--surface); padding: 0 64px 0 54px; font-size: 22px; font-weight: 600; }
+.search input::placeholder { color: var(--muted); font-weight: 500; }
+.search input:focus { border-color: var(--accent); outline: none; }
+.search .lupa { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; stroke: var(--muted); fill: none; stroke-width: 2.5; pointer-events: none; }
+.search .clear { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border-radius: 10px; border: 0; background: var(--surface-2); font-size: 22px; font-weight: 800; }
+
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--surface); padding: 5px; border-radius: 12px; }
+.tabs button { height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-weight: 700; font-size: 16px; }
+.tabs button[aria-pressed="true"] { background: var(--surface-2); color: var(--fg); box-shadow: inset 0 0 0 2px var(--line); }
+
+main .wrap { padding-block: 8px 120px; }
+.status { padding: 28px 4px; color: var(--muted); text-align: center; font-size: 18px; }
+.status b { display: block; color: var(--fg); font-size: 22px; margin-bottom: 6px; }
+.note { margin: 10px 0; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); color: var(--warn); font-size: 16px; }
+
+ul.list { list-style: none; margin: 0; padding: 0; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 14px 2px; border-bottom: 1px solid var(--line); }
+.who { min-width: 0; }
+.name { font-size: 22px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.name .hl { padding: 0 .12em; border-radius: 3px; }
+.row.in .name .hl { background: linear-gradient(transparent 12%, var(--ok) 12%, var(--ok) 88%, transparent 88%); color: var(--ok-ink); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.row.in .name { text-decoration: none; }
+.name.anon { color: var(--muted); font-style: italic; font-weight: 600; }
+.meta { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 15px; color: var(--muted); }
+.link { border: 0; background: none; padding: 4px 0; color: var(--accent); font-weight: 700; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
+.chip { font-size: 12px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; padding: 3px 7px; border-radius: 5px; background: var(--surface-2); color: var(--fg); }
+.chip.nos { background: var(--accent); color: var(--accent-ink); }
+.twin { color: var(--warn); font-size: 14px; font-weight: 600; width: 100%; }
+
+.go { min-width: 120px; height: 60px; border-radius: 14px; border: 0; background: var(--accent); color: var(--accent-ink); font-family: var(--f-display); font-stretch: 85%; font-weight: 900; font-size: 22px; letter-spacing: .04em; text-transform: uppercase; }
+.go:active { transform: scale(.97); }
+.go.done { background: transparent; color: var(--ok); box-shadow: inset 0 0 0 2px var(--ok); font-size: 17px; line-height: 1.05; }
+.go.done small { display: block; font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: .02em; }
+.undo { display: flex; gap: 8px; align-items: center; }
+.undo span { font-size: 15px; color: var(--muted); }
+.undo button { height: 52px; padding: 0 14px; border-radius: 12px; border: 0; font-weight: 800; font-size: 16px; }
+.undo .yes { background: var(--danger); color: var(--accent-ink); }
+.undo .no { background: var(--surface-2); }
+
+.more { display: block; width: 100%; margin-top: 14px; height: 56px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); font-weight: 700; }
+
+.notfound { padding: 30px 8px; text-align: center; display: grid; gap: 14px; justify-items: center; }
+.notfound .big { font-family: var(--f-display); font-stretch: 75%; font-weight: 900; font-size: 34px; text-transform: uppercase; color: var(--danger); }
+.notfound p { margin: 0; color: var(--muted); max-width: 32ch; }
+
+.fab { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 6; height: 60px; padding: 0 22px; border-radius: 30px; border: 0; background: var(--fg); color: var(--bg); font-weight: 800; font-size: 18px; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+.btn { height: 56px; padding: 0 20px; border-radius: 12px; border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 18px; }
+.btn.ghost { background: var(--surface-2); color: var(--fg); }
+.btn.okb { background: var(--ok); color: var(--ok-ink); }
+
+.sheet-bg { position: fixed; inset: 0; z-index: 20; background: rgba(5,3,2,.72); display: flex; align-items: flex-end; justify-content: center; }
+.sheet { width: 100%; max-width: 760px; max-height: 92vh; max-height: 92dvh; overflow: auto; background: var(--surface); border-radius: 20px 20px 0 0; border-top: 1px solid var(--line); padding: 18px max(16px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 14px; }
+.sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.sheet h2 { margin: 0; font-family: var(--f-display); font-stretch: 80%; font-weight: 900; font-size: 26px; line-height: 1.1; text-wrap: balance; }
+.sheet .kicker { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.sheet .x { flex: none; width: 52px; height: 52px; border-radius: 12px; border: 0; background: var(--surface-2); font-size: 24px; font-weight: 800; }
+.sheet .row { padding: 12px 0; }
+.sheet .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.field { display: grid; gap: 6px; }
+.field label { font-weight: 700; font-size: 16px; }
+.field .hint { color: var(--muted); font-size: 14px; }
+.field input, .field textarea { width: 100%; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); padding: 14px; font-size: 20px; }
+.field textarea { min-height: 130px; resize: vertical; }
+.field input:focus, .field textarea:focus { border-color: var(--accent); outline: none; }
+.err { color: var(--danger); font-weight: 600; }
+
+.toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 30; max-width: calc(100% - 32px); background: var(--fg); color: var(--bg); padding: 14px 18px; border-radius: 12px; font-weight: 700; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+
+@media (max-width: 420px) {
+  .name { font-size: 20px; }
+  .go { min-width: 104px; font-size: 20px; }
+  .count .num { font-size: 46px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <h1><svg viewBox="0 0 18 26" aria-hidden="true"><path d="M11 0 0 15h7l-2 11L18 9h-7.5z"/></svg>Lista Thunder</h1>
+      <span class="sub">3 años · vie 27/11</span>
+    </div>
+    <div class="count" aria-live="polite">
+      <div class="num" id="nIn">0<small> / 0</small></div>
+      <div class="lbl"><b id="nOut">0</b> faltan entrar</div>
+      <div class="bar"><i id="bar"></i></div>
+    </div>
+    <div class="search">
+      <svg class="lupa" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5.5 5.5"/></svg>
+      <input id="q" type="search" placeholder="Buscar nombre…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Buscar nombre">
+      <button class="clear" id="clear" type="button" aria-label="Borrar búsqueda" hidden>✕</button>
+    </div>
+    <div class="tabs" role="group" aria-label="Mostrar">
+      <button type="button" data-f="todos" aria-pressed="true">Todos</button>
+      <button type="button" data-f="faltan" aria-pressed="false">Faltan</button>
+      <button type="button" data-f="adentro" aria-pressed="false">Adentro</button>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <div id="note" class="note" hidden></div>
+    <div id="out"><div class="status"><b>Cargando la lista…</b>Un segundo.</div></div>
+  </div>
+</main>
+<button class="fab" id="fab" type="button">+ Agregar</button>
+<div id="sheetRoot"></div>
+<div id="toast" class="toast" role="status" hidden></div>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9@ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const hhmm = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }); };
+  // ---- conexión con la planilla (Apps Script /exec). La clave viene en el link: .../lista-thunder/#clave
+  const API = (window.LISTA_CFG && window.LISTA_CFG.api) || '';
+  let CLAVE = '';
+  try { if (location.hash.length > 1) { localStorage.setItem('listaClave', decodeURIComponent(location.hash.slice(1))); history.replaceState(null, '', location.pathname); } CLAVE = localStorage.getItem('listaClave') || ''; } catch (e) { CLAVE = decodeURIComponent(location.hash.slice(1)); }
+  async function api(accion, params) {
+    const u = new URL(API);
+    u.searchParams.set('accion', accion); u.searchParams.set('clave', CLAVE);
+    for (const k in (params || {})) u.searchParams.set(k, params[k]);
+    const r = await fetch(u.toString(), { redirect: 'follow' });
+    const j = await r.json();
+    if (j && j.error) { const e = new Error(j.error); e.code = j.error; throw e; }
+    return j;
+  }
+  const run = (fn, ...a) => {
+    if (fn === 'getDatos') return api('datos');
+    if (fn === 'getRev') return api('rev').then((j) => j.rev);
+    if (fn === 'marcar') return api('marcar', { ids: JSON.stringify(a[0]), entra: a[1] ? '1' : '0' });
+    if (fn === 'agregar') return api('agregar', { nombre: a[0], quien: a[1], acomp: JSON.stringify(a[2]), anotador: a[3] });
+    return Promise.reject(new Error('accion'));
+  };
+  function bloqueo(titulo, texto) { $('#out').innerHTML = `<div class="status"><b>${esc(titulo)}</b>${esc(texto)}</div>`; $('#fab').hidden = true; }
+
+  let rev = -1, people = [], byId = new Map(), groupsByKey = new Map();
+  const pending = new Map(); // id -> valor que estamos guardando
+  let filter = 'todos', query = '', limit = 150, confirming = null, openGroup = null, addMode = null;
+
+  function load(data) {
+    rev = data.rev;
+    people = data.filas.map((r) => {
+      const [id, nombre, anotStr, ig, origen, entro, nota] = r;
+      const anot = anotStr.split(',').map((s) => s.trim()).filter(Boolean);
+      const n = norm(nombre);
+      const p = { id, nombre, anot: anot.length ? anot : [nombre], ig, origen, entro, nota, n,
+        sn: nota === 'sin nombre' || /^acompanante de /.test(n) };
+      p.titular = p.anot.some((a) => norm(a) === n);
+      p.key = norm(nombre + ' ' + p.anot.join(' ') + ' ' + ig + ' ' + nota);
+      if (pending.has(id)) p.entro = pending.get(id);
+      return p;
+    });
+    people.sort((a, b) => a.n.localeCompare(b.n));
+    byId = new Map(people.map((p) => [p.id, p]));
+    groupsByKey = new Map();
+    for (const p of people) for (const a of p.anot) {
+      const k = norm(a);
+      if (!groupsByKey.has(k)) groupsByKey.set(k, { name: a, members: [] });
+      groupsByKey.get(k).members.push(p);
+    }
+    render();
+  }
+  const groupOf = (name) => groupsByKey.get(norm(name)) || { name, members: [] };
+
+  function counts() {
+    const total = people.length, inside = people.filter((p) => p.entro).length;
+    $('#nIn').innerHTML = inside + '<small> / ' + total + '</small>';
+    $('#nOut').textContent = total - inside;
+    $('#bar').style.width = total ? (inside / total * 100) + '%' : '0';
+  }
+
+  function search() {
+    const toks = norm(query).split(' ').filter(Boolean);
+    let list = people;
+    if (filter === 'faltan') list = list.filter((p) => !p.entro);
+    if (filter === 'adentro') list = list.filter((p) => p.entro).sort((a, b) => (b.entro > a.entro ? 1 : -1));
+    if (!toks.length) return list;
+    const q = toks.join(' '), hits = [];
+    for (const p of list) {
+      if (!toks.every((t) => p.key.includes(t))) continue;
+      let s = 3;
+      if (p.n.startsWith(q)) s = 0;
+      else if (toks.every((t) => p.n.split(' ').some((w) => w.startsWith(t)))) s = 1;
+      else if (toks.every((t) => p.n.includes(t))) s = 2;
+      hits.push([s, p]);
+    }
+    hits.sort((a, b) => a[0] - b[0] || a[1].n.localeCompare(b[1].n));
+    return hits.map((h) => h[1]);
+  }
+
+  function rowHTML(p, inGroup) {
+    let meta = '';
+    const others = p.anot.filter((a) => norm(a) !== p.n);
+    if (!inGroup) {
+      if (p.titular) {
+        const k = groupOf(p.nombre).members.length - 1;
+        meta += k > 0 ? `<button class="link" data-group="${esc(p.nombre)}">Anotó a ${k} ›</button>` : '<span>Viene sola/o</span>';
+        others.forEach((a) => { meta += `<button class="link" data-group="${esc(a)}">También lo anotó ${esc(a)} ›</button>`; });
+      } else {
+        others.forEach((a) => { meta += `<button class="link" data-group="${esc(a)}">Anotado por ${esc(a)} ›</button>`; });
+      }
+    } else {
+      if (p.titular && norm(inGroup) === p.n) meta += '<span>Es quien anotó</span>';
+      others.filter((a) => norm(a) !== norm(inGroup)).forEach((a) => { meta += `<span>También en la lista de ${esc(a)}</span>`; });
+    }
+    if (p.origen === 'Nuestro') meta += '<span class="chip nos">Invitado nuestro</span>';
+    if (p.nota && !p.sn) meta += `<span>${esc(p.nota)}</span>`;
+    let action;
+    if (confirming === p.id) {
+      action = `<div class="undo"><span>¿No entró?</span><button class="yes" data-undo="${esc(p.id)}">Sí, sacar</button><button class="no" data-cancel>No</button></div>`;
+    } else if (p.entro) {
+      action = `<button class="go done" data-ask="${esc(p.id)}" aria-label="${esc(p.nombre)} ya entró. Tocar para deshacer">✓ Adentro<small>${esc(hhmm(p.entro))}</small></button>`;
+    } else {
+      action = `<button class="go" data-in="${esc(p.id)}" aria-label="Marcar que entró ${esc(p.nombre)}">Entró</button>`;
+    }
+    return `<li class="row${p.entro ? ' in' : ''}"><div class="who"><div class="name${p.sn ? ' anon' : ''}"><span class="hl">${esc(p.nombre)}</span></div>${meta ? `<div class="meta">${meta}</div>` : ''}</div>${action}</li>`;
+  }
+
+  function render() {
+    counts();
+    const out = $('#out');
+    if (!people.length) {
+      out.innerHTML = '<div class="status"><b>La lista está vacía</b>Tocá “+ Agregar” para sumar la primera persona.</div>';
+    } else {
+      const list = search();
+      if (!list.length) {
+        out.innerHTML = query.trim()
+          ? `<div class="notfound"><div class="big">No está en la lista</div><p>Probá buscar sólo el apellido, o el nombre de quien lo anotó.</p><button class="btn ghost" id="addFromSearch">Agregar a “${esc(query.trim())}”</button></div>`
+          : `<div class="status"><b>${filter === 'adentro' ? 'Todavía no entró nadie' : 'Ya entraron todos'}</b></div>`;
+      } else {
+        out.innerHTML = `<ul class="list">${list.slice(0, limit).map((p) => rowHTML(p, null)).join('')}</ul>` +
+          (list.length > limit ? `<button class="more" id="more">Ver más (quedan ${list.length - limit})</button>` : '');
+      }
+    }
+    if (!addMode) renderSheet();
+  }
+
+  function renderSheet() {
+    const root = $('#sheetRoot');
+    if (openGroup) {
+      const g = groupOf(openGroup);
+      const ms = g.members.slice().sort((a, b) => (norm(b.nombre) === norm(g.name)) - (norm(a.nombre) === norm(g.name)) || a.n.localeCompare(b.n));
+      const inside = ms.filter((p) => p.entro).length, faltan = ms.length - inside;
+      const tit = ms.find((p) => p.n === norm(g.name));
+      root.innerHTML = `<div class="sheet-bg" data-close><div class="sheet" role="dialog" aria-modal="true" aria-label="Lista de ${esc(g.name)}">
+        <div class="sheet-head"><div><div class="kicker">Anotados por</div><h2>${esc(g.name)}</h2><div class="meta">${tit && tit.ig ? `<span>${esc(tit.ig)}</span>` : ''}<span><b style="color:var(--ok)">${inside}</b> de ${ms.length} adentro</span></div></div><button class="x" data-close aria-label="Cerrar">✕</button></div>
+        <ul class="list">${ms.map((p) => rowHTML(p, g.name)).join('')}</ul>
+        <div class="actions">${faltan > 1 ? `<button class="btn okb" data-allin="${esc(g.name)}">Entraron los ${faltan} que faltan</button>` : ''}<button class="btn ghost" data-addto="${esc(g.name)}">+ Sumar a esta lista</button></div>
+      </div></div>`;
+    } else if (addMode) {
+      const g = addMode.to;
+      root.innerHTML = `<div class="sheet-bg" data-close><form class="sheet" id="addForm" role="dialog" aria-modal="true" aria-label="Agregar a la lista">
+        <div class="sheet-head"><div><div class="kicker">${g ? 'Sumar a la lista de ' + esc(g) : 'Agregar a la lista'}</div><h2>${g ? '¿Quién más viene?' : 'Invitado nuestro'}</h2></div><button class="x" type="button" data-close aria-label="Cerrar">✕</button></div>
+        ${g ? '' : `<div class="field"><label for="fNombre">Nombre y apellido</label><input id="fNombre" autocomplete="off" value="${esc(addMode.nombre || '')}"></div>
+        <div class="field"><label for="fQuien">¿Quién lo invita? <span class="hint">(opcional)</span></label><input id="fQuien" autocomplete="off" placeholder="Ej: Marcos, Franco, Ramón"></div>`}
+        <div class="field"><label for="fAcomp">${g ? 'Nombres' : 'Viene con'} <span class="hint">(uno por renglón${g ? '' : ', opcional'})</span></label><textarea id="fAcomp" placeholder="Juana Pérez&#10;Tomás Gómez"></textarea></div>
+        <div class="err" id="fErr" hidden></div>
+        <div class="actions"><button class="btn" type="submit" id="fSave">Guardar en la lista</button><button class="btn ghost" type="button" data-close>Cancelar</button></div>
+      </form></div>`;
+    } else root.innerHTML = '';
+  }
+
+  let toastT;
+  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2600); }
+  function note(msg) { const n = $('#note'); n.textContent = msg || ''; n.hidden = !msg; }
+
+  function setLocal(ids, val) { ids.forEach((id) => { const p = byId.get(id); if (p) p.entro = val; }); render(); }
+  async function mark(ids, entra) {
+    const val = entra ? new Date().toISOString() : '';
+    const prev = ids.map((id) => [id, byId.get(id) ? byId.get(id).entro : '']);
+    ids.forEach((id) => pending.set(id, val));
+    setLocal(ids, val);
+    try {
+      const res = await run('marcar', ids, entra);
+      ids.forEach((id) => { pending.delete(id); const p = byId.get(id); if (p) p.entro = res.entro; });
+      if (res.rev === rev + 1) rev = res.rev; // si alguien más escribió en el medio, el próximo chequeo trae todo
+      render();
+      if (ids.length > 1) toast('Listo, entraron los ' + ids.length);
+    } catch (e) {
+      ids.forEach((id) => pending.delete(id));
+      prev.forEach(([id, v]) => { const p = byId.get(id); if (p) p.entro = v; });
+      render();
+      toast('No se pudo guardar. Revisá el wifi y tocá de nuevo.');
+    }
+  }
+
+  const lines = (t) => String(t || '').split(/\n|,/).map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  async function saveAdd(ev) {
+    ev.preventDefault();
+    const err = $('#fErr'), btn = $('#fSave');
+    const acomp = lines($('#fAcomp').value);
+    const to = addMode.to;
+    let nombre = '', quien = '';
+    if (to) {
+      if (!acomp.length) { err.textContent = 'Escribí al menos un nombre.'; err.hidden = false; return; }
+    } else {
+      nombre = $('#fNombre').value.replace(/\s+/g, ' ').trim();
+      quien = $('#fQuien').value.trim();
+      if (!nombre) { err.textContent = 'Falta el nombre.'; err.hidden = false; $('#fNombre').focus(); return; }
+    }
+    btn.disabled = true; btn.textContent = 'Guardando…';
+    try {
+      const data = await run('agregar', nombre, quien, acomp, to || '');
+      toast(to ? (acomp.length === 1 ? 'Sumado: ' + acomp[0] : 'Sumados ' + acomp.length) : 'Agregado: ' + nombre + (acomp.length ? ' + ' + acomp.length : ''));
+      addMode = null;
+      if (to) openGroup = to; else { query = nombre; $('#q').value = nombre; $('#clear').hidden = false; }
+      load(data);
+    } catch (e) {
+      btn.disabled = false; btn.textContent = 'Guardar en la lista';
+      err.textContent = 'No se pudo guardar. Revisá el wifi y probá de nuevo.'; err.hidden = false;
+    }
+  }
+
+  let wake = null;
+  async function keepAwake() { try { if (!wake && navigator.wakeLock) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) {} }
+
+  let qT;
+  $('#q').addEventListener('input', (e) => { query = e.target.value; $('#clear').hidden = !query; limit = 150; confirming = null; clearTimeout(qT); qT = setTimeout(render, 80); });
+  $('#clear').addEventListener('click', () => { query = ''; $('#q').value = ''; $('#clear').hidden = true; limit = 150; render(); $('#q').focus(); });
+  document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
+    filter = b.dataset.f; limit = 150; confirming = null;
+    document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    render();
+  }));
+  $('#fab').addEventListener('click', () => { addMode = { nombre: '' }; openGroup = null; renderSheet(); setTimeout(() => { const f = $('#fNombre'); if (f) f.focus(); }, 50); });
+
+  document.addEventListener('click', (e) => {
+    keepAwake();
+    const t = e.target.closest('button, .sheet-bg');
+    if (!t) return;
+    if (t.matches('.sheet-bg') && e.target !== t) return;
+    const d = t.dataset;
+    if (d.in) { confirming = null; mark([d.in], true); }
+    else if (d.ask) { confirming = d.ask; render(); }
+    else if (d.undo) { confirming = null; mark([d.undo], false); }
+    else if ('cancel' in d) { confirming = null; render(); }
+    else if (d.group) { openGroup = d.group; confirming = null; renderSheet(); }
+    else if (d.allin) { const ids = groupOf(d.allin).members.filter((p) => !p.entro).map((p) => p.id); if (ids.length) mark(ids, true); }
+    else if (d.addto) { addMode = { to: d.addto }; openGroup = null; renderSheet(); setTimeout(() => { const f = $('#fAcomp'); if (f) f.focus(); }, 50); }
+    else if ('close' in d) { openGroup = addMode && addMode.to ? addMode.to : null; addMode = null; renderSheet(); }
+    else if (t.id === 'more') { limit += 150; render(); }
+    else if (t.id === 'addFromSearch') { addMode = { nombre: query.trim() }; renderSheet(); setTimeout(() => { const f = $('#fNombre'); if (f) f.focus(); }, 50); }
+  });
+  document.addEventListener('submit', (e) => { if (e.target.id === 'addForm') saveAdd(e); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (openGroup || addMode)) { openGroup = null; addMode = null; renderSheet(); } });
+
+  // Carga y sincronización: cada 4 s pregunta si cambió algo; cada 60 s trae todo igual.
+  let fails = 0, lastFull = 0, busy = false;
+  async function full() { const d = await run('getDatos'); lastFull = Date.now(); load(d); }
+  async function tick() {
+    if (busy || document.visibilityState === 'hidden') return;
+    busy = true;
+    try {
+      if (rev < 0 || Date.now() - lastFull > 60000) await full();
+      else { const r = await run('getRev'); if (r !== rev && !pending.size) await full(); }
+      fails = 0; note('');
+    } catch (e) {
+      fails++;
+      if (e && e.code === 'clave') { try { localStorage.removeItem('listaClave'); } catch (x) {} bloqueo('La clave no es correcta', 'Abrí de nuevo el link completo que te pasó Marcos.'); busy = false; return; }
+      if (rev < 0) $('#out').innerHTML = '<div class="status"><b>No se pudo cargar la lista</b>Revisá el wifi. Reintenta solo.</div>';
+      else if (fails >= 3) note('Sin conexión: lo que ves puede no estar al día. Sigue intentando.');
+    }
+    busy = false;
+  }
+  if (!API) { bloqueo('Falta conectar la planilla', 'Marcos tiene que pegar el link de la planilla en config.js.'); return; }
+  if (!CLAVE) { bloqueo('Falta la clave', 'Abrí el link completo que te pasó Marcos (el que termina con # y la clave).'); return; }
+  tick();
+  setInterval(tick, 4000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { tick(); if (people.length) keepAwake(); } });
+})();
+</script>
+</body>
+</html>
